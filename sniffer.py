@@ -1,24 +1,25 @@
-# primeira versão do sniffer de pacotes.
-# por enquanto ele só captura na interface e cospe uma linha por pacote.
-from scapy.all import sniff, IP, TCP, UDP
+# sniffer de pacotes: captura na interface e mostra cada pacote numa linha.
+from scapy.all import sniff
+
+import parser
 
 QUANTIDADE_PADRAO = 50
 
 
-def linha_pacote(pkt):
-    # ainda bem cru: se tiver ip eu mostro origem -> destino, senão deixo o scapy resumir
-    if IP in pkt:
-        proto = "outro"
-        if TCP in pkt:
-            proto = "TCP"
-        elif UDP in pkt:
-            proto = "UDP"
-        return "%s %s -> %s" % (proto, pkt[IP].src, pkt[IP].dst)
-    return pkt.summary()
+def linha_pacote(info):
+    if not info:
+        return "(pacote que não deu pra ler)"
+    origem = info["origem"] or "?"
+    destino = info["destino"] or "?"
+    if info["porta_origem"] and info["porta_destino"]:
+        alvo = "%s:%s -> %s:%s" % (origem, info["porta_origem"], destino, info["porta_destino"])
+    else:
+        alvo = "%s -> %s" % (origem, destino)
+    return "%-4s %-40s %d bytes" % (info["protocolo"], alvo, info["tamanho"])
 
 
 def mostra(pkt):
-    print(linha_pacote(pkt))
+    print(linha_pacote(parser.info_pacote(pkt)))
 
 
 def captura(quantidade=QUANTIDADE_PADRAO):
