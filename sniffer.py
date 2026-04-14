@@ -1,9 +1,10 @@
-# sniffer de pacotes: captura na interface, mostra cada pacote e no fim
-# imprime um resumo do que passou.
+# sniffer de pacotes: captura na interface, mostra cada pacote, junta as
+# estatísticas e, se pedirem, salva tudo em disco.
 from scapy.all import sniff
 
 import parser
 import estatisticas
+import registro
 
 QUANTIDADE_PADRAO = 50
 
@@ -20,13 +21,18 @@ def linha_pacote(info):
     return "%-4s %-40s %d bytes" % (info["protocolo"], alvo, info["tamanho"])
 
 
-def captura(quantidade=QUANTIDADE_PADRAO):
+def captura(quantidade=QUANTIDADE_PADRAO, mostrar=True, salvar_em=None):
     resumo = estatisticas.novo_resumo()
 
     def trata(pkt):
         info = parser.info_pacote(pkt)
         estatisticas.registra(resumo, info)
-        print(linha_pacote(info))
+        linha = linha_pacote(info)
+        if mostrar:
+            print(linha)
+        if salvar_em:
+            registro.salva_txt(salvar_em + ".txt", linha)
+            registro.salva_jsonl(salvar_em + ".jsonl", info)
 
     sniff(prn=trata, count=quantidade)
     return resumo
